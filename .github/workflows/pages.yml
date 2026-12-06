@@ -11,23 +11,39 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare and validate static site
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          unzip -t dead-signal-assets.zip
+          unzip -q dead-signal-assets.zip 'assets/*' -d _site
+          test -s _site/assets/room.jpg
+          test -s _site/assets/channels.jpg
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path('_site/index.html').read_text()
+          scripts = re.findall(r'<script>(.*?)</script>', html, re.S)
+          assert scripts, 'Missing game script'
+          Path('/tmp/game.js').write_text('\n'.join(scripts))
+          PY
+          node --check /tmp/game.js
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
   deploy:
+    needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Prepare static site
-        run: |
-          mkdir -p _site
-          cp index.html _site/
-          if [ -d assets ]; then cp -R assets _site/; fi
-          touch _site/.nojekyll
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
