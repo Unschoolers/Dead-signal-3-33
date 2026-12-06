@@ -2,41 +2,45 @@ name: Deploy GitHub Pages
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install development dependencies
+        run: npm install --no-audit --no-fund
+      - name: Type check, compile and lint
+        run: npm run check
       - name: Prepare and validate static site
         run: |
           mkdir -p _site
           cp index.html _site/
+          cp dist/game.js _site/
           unzip -t dead-signal-assets.zip
           unzip -q dead-signal-assets.zip 'assets/*' -d _site
           test -s _site/assets/room.jpg
           test -s _site/assets/channels.jpg
-          python - <<'PY'
-          import re
-          from pathlib import Path
-          html = Path('_site/index.html').read_text()
-          scripts = re.findall(r'<script>(.*?)</script>', html, re.S)
-          assert scripts, 'Missing game script'
-          Path('/tmp/game.js').write_text('\n'.join(scripts))
-          PY
-          node --check /tmp/game.js
+          node --check _site/game.js
           touch _site/.nojekyll
-      - uses: actions/upload-pages-artifact@v3
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: _site
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     environment:
