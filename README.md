@@ -3,7 +3,7 @@
 A 2.5D psychological horror game in Phaser 4.2.1. The player is seated facing a CRT; the protagonist is always seen from behind.
 
 ## Run locally
-Serve this directory over HTTP (for example, `python -m http.server 8000`) and open http://localhost:8000. Phaser loads from a pinned CDN.
+Extract the runtime assets first: `unzip -o dead-signal-assets.zip 'assets/*'`. Serve this directory over HTTP (for example, `python -m http.server 8000`) and open http://localhost:8000. Phaser loads from a pinned CDN.
 
 ## GitHub Pages
 In **Settings → Pages → Build and deployment → Source**, select **GitHub Actions** once. The workflow in `.github/workflows/pages.yml` deploys on every push to main and can be run manually.
@@ -16,7 +16,7 @@ Expected URL: https://unschoolers.github.io/Dead-signal-3-33/
 - R / Report: report a suspected anomaly.
 - Sound button: toggle ambient tone.
 
-Collect all five clues and report three anomalies before the signal overtakes you.
+Collect all six clues and report three anomalies before the signal overtakes you.
 
 ## Prototype limitations
-The room currently has a procedural fallback. Add the approved background as `assets/room.jpg` (16:9). Photorealistic animated layers, TV video loops, spatial audio, tree shadows and true depth-of-field are pending. This is a gameplay scaffold, not the final art implementation.
+The approved photographic room and six CRT channel stills are included in `dead-signal-assets.zip` and extracted automatically during deployment. The scene includes procedural rain, fan movement, flicker and glitches; the character and depth-of-field are baked into the room image. Separate animated character layers, real video loops, spatial audio, tree shadows and dynamic depth-of-field remain pending.
