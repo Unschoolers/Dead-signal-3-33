@@ -1,15 +1,20 @@
 # Dead Signal — 03:33 AM
-Phaser 4.2.1 / TypeScript 7 strict. Two fixed views, original photography and independent animated effects.
 
-## Architecture
-- src/domain/session.ts: rules, state, evidence, anomaly scheduling, outcomes; no Phaser or DOM.
-- src/application/controller.ts: player actions, UI and presentation port.
-- src/presentation/room-scene.ts: Phaser assets, audio, lighting, input.
-- tests/: deterministic domain tests.
-- game.ts: composition root.
+V0.4 · Phaser 4.2.1 · TypeScript 7 strict.
 
-## Local
-Extract assets with `unzip -o dead-signal-assets-v2.zip 'assets/*'`, run `npm install && npm run check`, copy dist contents to a separate directory alongside index.html and assets/, serve that directory using HTTP. Pages CI runs type checking, compilation, ESLint, domain tests and ZIP validation.
+A psychological horror investigation in two photographic rooms. The V2 and V3 ZIP archives are source assets; Pages extracts both.
 
 ## Play
-CH+/− or arrows; observe a channel with E; click a suspicious object and report with R; B switches rooms; inspect the sink to get the note; Q cuts the signal once ready. Sound is opt-in. The bathroom uses a close crop of the existing image plus the back of the character pending a dedicated photographic scene. Channels are stills, not actual video. Lighting uses composited masks, tints and overlays; full optical shader and additional audio are future work.
+Move a mouse or drag across the scene to look around. Tap a physical clue to read its transcript. Use the remote to listen to six channels, select an object and report anomalies, visit the bathroom and consult the journal. Three possible endings become available after six bands and three confirmed anomalies; the confession requires additional evidence. Investigation time pauses when reading documents or switching rooms. Keyboard: arrows, E, R, B, J, Q. Reduced-motion system preference disables the depth rig movement.
+
+## Architecture
+- Domain: Session, Investigation, deterministic rules and evidence dependencies.
+- Application: GameController, active game clock and presentation port.
+- Presentation: Phaser RoomScene, DepthRig, prop placements and accessible document interface.
+- Tests: domain rules and endings.
+- Assets: V2 living-room effects, V3 bathroom fixtures and canonical lore catalog.
+
+The living room depth rig cuts the character/sofa and table from the photo and fills the narrow reveal region. Bathroom fixtures and foreground door/cabinet are separate depth planes. Motion is bounded and interpolated; this is 2.5D compositing, not full 3D. The dedicated standing character sprite for the bathroom is still missing. TV sequences are still images plus transcripts and signal effects, not actual videos.
+
+## CI
+npm install; npm run check (strict typecheck, build, ESLint, domain tests). Pages validates archive files, extracts both packs, and deploys the generated static site.

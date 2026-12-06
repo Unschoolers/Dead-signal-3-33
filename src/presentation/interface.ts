@@ -3,9 +3,9 @@ export function element(id:string):HTMLElement {const e=document.getElementById(
 type Entry={title:string;text:string;texture?:string;location?:string};
 export class Interface {
  private readonly dialog=element('reader') as HTMLDialogElement;
- private previous?:HTMLElement;
+ private previous?:HTMLElement;private returnToJournal?:()=>void;
  get open(){return this.dialog.open;}
- constructor(private readonly onClose:()=>void){element('close-reader').onclick=()=>this.close();this.dialog.addEventListener('close',()=>{this.previous?.focus();this.onClose();});}
+ constructor(private readonly onClose:()=>void){element('close-reader').onclick=()=>this.close();this.dialog.addEventListener('close',()=>{this.returnToJournal=undefined;this.previous?.focus();this.onClose();});}
  private show(title:string,kicker:string){
   element('reader-title').textContent=title;element('reader-kicker').textContent=kicker;element('reader-body').replaceChildren();
   if(!this.dialog.open){this.previous=document.activeElement as HTMLElement;this.dialog.showModal();}
@@ -17,12 +17,13 @@ export class Interface {
   if(entry.location){const meta=document.createElement('small');meta.textContent=entry.location;article.append(meta);}
   const text=document.createElement('p');text.className='transcript';text.textContent=entry.text;article.append(text);body.append(article);
  }
- band(band:Band){this.show(band.title,'BANDE '+String(band.id).padStart(2,'0')+' / TRANSCRIPTION');this.appendEntry(band);}
- evidence(item:Evidence){this.show(item.title,'PIÈCE À CONVICTION / TRANSCRIPTION');this.appendEntry(item);}
+ band(band:Band){this.show(band.title,'BANDE '+String(band.id).padStart(2,'0')+' / TRANSCRIPTION');this.appendEntry(band);this.appendBack();}
+ evidence(item:Evidence){this.show(item.title,'PIÈCE À CONVICTION / TRANSCRIPTION');this.appendEntry(item);this.appendBack();}
+ private appendBack(){if(!this.returnToJournal)return;const button=document.createElement('button');button.textContent='← Carnet';button.onclick=()=>this.returnToJournal?.();element('reader-body').append(button);}
  journal(bands:Band[],items:Evidence[],hints:Evidence[]){
   this.show('Ce qui reste','CARNET D’ENQUÊTE');
   const body=element('reader-body'),summary=document.createElement('p');summary.textContent=bands.length+'/6 bandes · '+items.length+'/12 pièces. Les faits et le signal ne racontent pas toujours la même histoire.';body.append(summary);
-  for(const item of [...bands,...items]){const button=document.createElement('button');button.className='journal-entry';button.textContent=item.title+'  ›';button.onclick=()=>{'room'in item?this.evidence(item):this.band(item);};body.append(button);}
+  for(const item of [...bands,...items]){const button=document.createElement('button');button.className='journal-entry';button.textContent=item.title+'  ›';button.onclick=()=>{this.returnToJournal=()=>this.journal(bands,items,hints);if('room'in item)this.evidence(item);else this.band(item);};body.append(button);}
   const hint=document.createElement('p');hint.className='journal-summary';hint.textContent=hints.length?'À examiner ici : '+hints.map(x=>x.location).join(' · '):'Aucun autre indice accessible ici pour le moment.';body.append(hint);
  }
  endings(endings:Ending[],select:(ending:Ending)=>void){
