@@ -29,7 +29,7 @@ const state={channel:0,clues:new Set(),active:false,anomaly:null,reported:0,dang
 const targets=['Fenêtre','Ventilateur','Salle de bain','Plante'];
 let scene, audio, hum;
 function message(s){$('message').textContent=s}
-function status(){ $('status').textContent='CH '+String(state.channel+1).padStart(2,'0')+' · Indices '+state.clues.size+'/'+channels.length · Anomalies '+state.reported+'/3';}
+function status(){ $('status').textContent='CH '+String(state.channel+1).padStart(2,'0')+' · Indices '+state.clues.size+'/'+channels.length+' · Anomalies '+state.reported+'/3';}
 function channel(step){if(!state.active||state.ended)return;state.channel=(state.channel+step+channels.length)%channels.length;scene.glitchUntil=scene.time.now+450;status();message('Canal : '+channels[state.channel].name);}
 function observe(){if(!state.active||state.ended)return;state.clues.add(state.channel);status();message(channels[state.channel].clue);checkWin();}
 function report(){if(!state.active||state.ended)return;if(state.anomaly===state.focus){state.reported++;state.anomaly=null;state.danger=Math.max(0,state.danger-1);message('Anomalie neutralisée.');status();checkWin();}else{message('Aucune anomalie confirmée ici.');}}
@@ -55,7 +55,7 @@ class Room extends Phaser.Scene{
  update(t,dt){const g=this.fx;g.clear();const a=state.anomaly;const x=this.art?665:660,y=this.art?317:312,sw=this.art?160:190,sh=this.art?135:155;
  this.cameras.main.scrollX+=(this.look-this.cameras.main.scrollX)*.05;this.cameras.main.setZoom(1.025);
  const ch=channels[state.channel];const showChannel=state.active&&this.hasChannels;
- if(this.tv){this.tv.setVisible(showChannel);if(showChannel){this.tv.setFrame('ch'+state.channel).setPosition(x,y).setDisplaySize(sw,sh);this.tv.setAlpha(t<this.glitchUntil?.45:1);}}
+ if(this.tv){this.tv.setVisible(showChannel);if(showChannel){this.tv.setFrame('ch'+state.channel).setPosition(x,y).setDisplaySize(sw,sh);this.tv.setAlpha(t<this.glitchUntil ? .45 : 1);}}
  if(!showChannel){g.fillStyle(state.active?ch.color:0x16191b,.98);g.fillRoundedRect(x-sw/2,y-sh/2,sw,sh,10);}
  if(state.active){if(!showChannel){g.fillStyle(0x101418,.75);if(state.channel===0||state.channel===1){g.fillCircle(x,y-25,22);g.fillEllipse(x,y+28,95,75);}else if(state.channel===2||state.channel===4){g.fillRect(x-10,y-30,20,85);g.fillCircle(x,y-42,13);g.lineStyle(2,0x97a3a6,.5);g.lineBetween(x-sw/2,y+sh/2,x,y-40);g.lineBetween(x+sw/2,y+sh/2,x,y-40);}else{g.lineStyle(3,0x252a29);g.strokeCircle(x,y,38);g.lineBetween(x-38,y,x+38,y);}}
  for(let i=0;i<sh;i+=4){g.fillStyle(0x040607,.20);g.fillRect(x-sw/2,y-sh/2+i,sw,1);}for(let i=0;i<45;i++){g.fillStyle(0xb4c9d1,Math.random()*.35);g.fillRect(x-sw/2+Math.random()*(sw-9),y-sh/2+Math.random()*sh,2+Math.random()*7,1);}
