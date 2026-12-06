@@ -1,22 +1,15 @@
 # Dead Signal — 03:33 AM
+Phaser 4.2.1 / TypeScript 7 strict. Two fixed views, original photography and independent animated effects.
 
-A 2.5D psychological horror game in Phaser 4.2.1. The player is seated facing a CRT; the protagonist is always seen from behind.
+## Architecture
+- src/domain/session.ts: rules, state, evidence, anomaly scheduling, outcomes; no Phaser or DOM.
+- src/application/controller.ts: player actions, UI and presentation port.
+- src/presentation/room-scene.ts: Phaser assets, audio, lighting, input.
+- tests/: deterministic domain tests.
+- game.ts: composition root.
 
-## Run locally
-Extract the runtime assets first: `unzip -o dead-signal-assets.zip 'assets/*'`. Run `npm install`, `npm run check`, then `cp dist/game.js .` before serving this directory over HTTP (for example, `python -m http.server 8000`) and open http://localhost:8000. Phaser loads from a pinned CDN.
+## Local
+Extract assets with `unzip -o dead-signal-assets-v2.zip 'assets/*'`, run `npm install && npm run check`, copy dist contents to a separate directory alongside index.html and assets/, serve that directory using HTTP. Pages CI runs type checking, compilation, ESLint, domain tests and ZIP validation.
 
-## GitHub Pages
-In **Settings → Pages → Build and deployment → Source**, select **GitHub Actions** once. The workflow in `.github/workflows/pages.yml` deploys on every push to main and can be run manually.
-Expected URL: https://unschoolers.github.io/Dead-signal-3-33/
-
-## Controls
-- Left / right arrows or CH buttons: change channel.
-- E / Observe: collect channel clue.
-- Click or tap a room object (or keys 1–4) to focus on it.
-- R / Report: report a suspected anomaly.
-- Sound button: toggle ambient tone.
-
-Collect all six clues and report three anomalies before the signal overtakes you.
-
-## Prototype limitations
-The approved photographic room and six CRT channel stills are included in `dead-signal-assets.zip` and extracted automatically during deployment. The scene includes procedural rain, fan movement, flicker and glitches; the character and depth-of-field are baked into the room image. Separate animated character layers, real video loops, spatial audio, tree shadows and dynamic depth-of-field remain pending.
+## Play
+CH+/− or arrows; observe a channel with E; click a suspicious object and report with R; B switches rooms; inspect the sink to get the note; Q cuts the signal once ready. Sound is opt-in. The bathroom uses a close crop of the existing image plus the back of the character pending a dedicated photographic scene. Channels are stills, not actual video. Lighting uses composited masks, tints and overlays; full optical shader and additional audio are future work.

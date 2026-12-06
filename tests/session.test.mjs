@@ -1,0 +1,7 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {Session} from '../dist/domain/session.js';
+test('channel wraps, bathroom blocks remote, return retains channel',()=>{const s=new Session(()=>0);s.start(0);assert.equal(s.changeChannel(-1),true);assert.equal(s.channel,5);s.move('bathroom');assert.equal(s.changeChannel(1),false);s.move('living');assert.equal(s.channel,5);});
+test('clues are unique, note requires sink, escape needs all evidence',()=>{const s=new Session(()=>0);s.start(0);for(let i=0;i<6;i++){s.observe();s.observe();s.changeChannel(1);}assert.equal(s.clues.size,6);assert.equal(s.escape(),false);s.move('bathroom');s.select('sink');s.observe();assert.equal(s.note,true);s.move('living');for(let i=0;i<3;i++){s.tick(s.nextAnomaly);s.select('window');assert.equal(s.report(s.nextAnomaly),true);}assert.equal(s.canEscape,true);assert.equal(s.escape(),true);assert.equal(s.outcome,'escaped');});
+test('wrong report does not erase anomaly; missed anomalies lose',()=>{const s=new Session(()=>0);s.start(0);s.tick(s.nextAnomaly);s.select('fan');assert.equal(s.report(15000),false);assert.equal(s.anomaly.target,'window');for(let i=0;i<3;i++)s.tick(s.nextAnomaly);assert.equal(s.outcome,'lost');});
+test('absence changes television once and anomaly remains reportable',()=>{const s=new Session(()=>0);s.start(0);s.move('bathroom');assert.match(s.tick(s.nextAnomaly),/télévision/);assert.equal(s.channel,1);s.move('living');s.select('window');assert.equal(s.report(15000),true);});

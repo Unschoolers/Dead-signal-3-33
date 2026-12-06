@@ -28,11 +28,13 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html _site/
-          cp dist/game.js _site/
-          unzip -t dead-signal-assets.zip
-          unzip -q dead-signal-assets.zip 'assets/*' -d _site
+          cp -R dist/. _site/
+          unzip -t dead-signal-assets-v2.zip
+          unzip -q dead-signal-assets-v2.zip 'assets/*' -d _site
           test -s _site/assets/room.jpg
-          test -s _site/assets/channels.jpg
+          test -s _site/assets/scene-layout.json
+          test -s _site/assets/sprites/fan-rotor.png
+          test -s _site/assets/channels/ch06.jpg
           node --check _site/game.js
           touch _site/.nojekyll
       - if: github.event_name != 'pull_request'
