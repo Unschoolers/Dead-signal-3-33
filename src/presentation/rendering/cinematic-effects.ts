@@ -54,8 +54,8 @@ export class CinematicEffects{
   if(!manager.hasNode(names.fan))manager.addNodeConstructor(names.fan,FanNode);
   this.camera=new CameraEffect(scene.cameras.main);this.camera.frame={time:0,room:'living',target:null,focus:null,flash:0,signal:false,glitch:0,reduced:false,scroll:[0,0],zoom:1};
   scene.cameras.main.filters.external.add(this.camera);
-  screen.enableFilters();this.crt=new CRTEffect(screen.filterCamera);screen.filters.internal.add(this.crt);
-  rotor.enableFilters();this.fan=new FanEffect(rotor.filterCamera);rotor.filters.internal.add(this.fan);
+  screen.enableFilters();if(screen.filters){this.crt=new CRTEffect(screen.filterCamera);screen.filters.internal.add(this.crt);}
+  rotor.enableFilters();if(rotor.filters){this.fan=new FanEffect(rotor.filterCamera);rotor.filters.internal.add(this.fan);}
  }
  update(frame:FrameEffects,dt:number){
   if(this.camera){this.camera.frame=frame;this.camera.focus=smoothFocus(this.camera.focus,focusPoint(frame.room,frame.focus),dt);}
