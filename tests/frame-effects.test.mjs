@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {focusPoint,smoothFocus} from '../dist/presentation/rendering/frame-effects.js';
+test('focus follows room and object',()=>{assert.deepEqual(focusPoint('living',null),[.51,.47]);assert.deepEqual(focusPoint('bathroom','mirror'),[.66,.31]);assert.notDeepEqual(focusPoint('living','mirror'),focusPoint('bathroom','mirror'));});
+test('focus interpolation is bounded and frame-rate independent',()=>{const a=[0,0],b=[1,1];assert.deepEqual(smoothFocus(a,b,0),a);const next=smoothFocus(a,b,16);assert.ok(next[0]>0&&next[0]<1);assert.ok(Math.abs(smoothFocus(next,b,16)[0]-smoothFocus(a,b,32)[0])<1e-9);});
