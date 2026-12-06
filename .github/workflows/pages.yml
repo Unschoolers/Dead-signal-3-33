@@ -27,10 +27,15 @@ jobs:
       - name: Prepare and validate static site
         run: |
           mkdir -p _site
-          cp index.html _site/
+          cp index.html ui.css _site/
           cp -R dist/. _site/
           unzip -t dead-signal-assets-v2.zip
           unzip -q dead-signal-assets-v2.zip 'assets/*' -d _site
+          unzip -t dead-signal-assets-v3.zip
+          unzip -qo dead-signal-assets-v3.zip 'assets/*' -d _site
+          test -s _site/assets/bathroom/background.jpg
+          test -s _site/assets/bathroom/sprites/bathtub-curtain.png
+          test -s _site/assets/lore/evidence.json
           test -s _site/assets/room.jpg
           test -s _site/assets/scene-layout.json
           test -s _site/assets/sprites/fan-rotor.png
