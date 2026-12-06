@@ -28,6 +28,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html ui.css _site/
+          cp -R shaders _site/
           cp -R dist/. _site/
           unzip -t dead-signal-assets-v2.zip
           unzip -q dead-signal-assets-v2.zip 'assets/*' -d _site
@@ -42,6 +43,14 @@ jobs:
           test -s _site/assets/channels/ch06.jpg
           node --check _site/game.js
           touch _site/.nojekyll
+      - name: WebGL browser smoke test
+        run: npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: render-smoke
+          path: render-smoke/
+          if-no-files-found: ignore
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:

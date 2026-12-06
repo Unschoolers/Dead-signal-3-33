@@ -4,6 +4,7 @@ import type {RoomId,Target} from '../domain/session.js';
 import type {Catalog} from '../domain/investigation.js';
 import {DepthRig} from './depth-rig.js';
 import {PROPS} from './placements.js';
+import {CinematicEffects} from './rendering/cinematic-effects.js';
 declare const Phaser: typeof PhaserAPI;
 const W=1672,H=941;
 type Image=PhaserAPI.GameObjects.Image;
@@ -22,7 +23,7 @@ export class RoomScene extends Phaser.Scene implements ViewPort {
  private layout!:Layout;private background!:Image;private fan!:Image;private grille!:Image;private screen!:Image;
  private windowFace!:Image;private shadow!:Image;private glass!:Image;private bolt!:Image;private spill!:Image;private bathroomDark!:Image;
  private ghost!:Image;private print!:Image;private plant!:Image;private bath!:Image;private bathGhost!:Image;private bathPrint!:Image;private bathTub!:Image;private bathSink!:Image;private foreground!:Image;private table!:Image;private bathDoor!:Image;private bathCabinet!:Image;private press?:{x:number;y:number};
- private depth!:DepthRig;private propImages:{id:string;room:RoomId;sprite:Image}[]=[];
+ private readonly cinematic=new CinematicEffects();private depth!:DepthRig;private propImages:{id:string;room:RoomId;sprite:Image}[]=[];
  private vignette!:Image;private bokeh!:Image;private rain!:PhaserAPI.GameObjects.Graphics;
  private staticFx!:PhaserAPI.GameObjects.Graphics;private scanlines!:PhaserAPI.GameObjects.TileSprite;
  private livingLayers:PhaserAPI.GameObjects.GameObject[]=[];private bathLayers:PhaserAPI.GameObjects.GameObject[]=[];
@@ -30,7 +31,7 @@ export class RoomScene extends Phaser.Scene implements ViewPort {
  private glitchUntil=0;private nextFlash=9000;private flashStart=-10000;private transitionUntil=0;
  private audio?:AudioContext;private master?:GainNode;private motor?:OscillatorNode;private noise?:AudioBufferSourceNode;
  constructor(private readonly controller:GameController){super('room');}
- preload(){this.load.json('layout','assets/scene-layout.json');this.load.json('catalog','assets/lore/evidence.json');for(const [key,path] of Object.entries(files))this.load.image(key,'assets/'+path);for(let i=1;i<=6;i++)this.load.image('channel'+i,'assets/channels/ch0'+i+'.jpg');const names:Record<string,string>={'photo-emilie':'polaroid-emilie','photo-lake':'polaroid-lake','photo-family':'polaroid-family',news:'newspaper',tape:'cassette',mirror:'cracked-glass'};for(const p of PROPS)this.load.image('prop-'+p.id,'assets/lore/sprites/'+(names[p.id]??p.id)+'.png');}
+ preload(){CinematicEffects.preload(this);this.load.json('layout','assets/scene-layout.json');this.load.json('catalog','assets/lore/evidence.json');for(const [key,path] of Object.entries(files))this.load.image(key,'assets/'+path);for(let i=1;i<=6;i++)this.load.image('channel'+i,'assets/channels/ch0'+i+'.jpg');const names:Record<string,string>={'photo-emilie':'polaroid-emilie','photo-lake':'polaroid-lake','photo-family':'polaroid-family',news:'newspaper',tape:'cassette',mirror:'cracked-glass'};for(const p of PROPS)this.load.image('prop-'+p.id,'assets/lore/sprites/'+(names[p.id]??p.id)+'.png');}
  private image(key:string,x= W/2,y=H/2,w=W,h=H){return this.add.image(x,y,key).setDisplaySize(w,h);}
  private source(key:string):CanvasImageSource{return this.textures.get(key).getSourceImage() as unknown as CanvasImageSource;}
  private canvas(w:number,h:number){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
@@ -84,7 +85,7 @@ export class RoomScene extends Phaser.Scene implements ViewPort {
   this.input.on('pointerdown',(p:PhaserAPI.Input.Pointer)=>{this.press={x:p.x,y:p.y};});
   this.input.on('pointerup',(p:PhaserAPI.Input.Pointer)=>{const press=this.press;this.press=undefined;if(!press||Math.hypot(p.x-press.x,p.y-press.y)>24||this.time.now<this.transitionUntil||this.controller.modalOpen)return;const s=this.controller.session;if(!s.active||s.outcome!=='playing')return;const x=p.worldX,y=p.worldY;const hit=this.propImages.filter(q=>q.room===s.room&&q.sprite.visible&&Math.abs(q.sprite.x-x)<=Math.max(q.sprite.displayWidth/2,33)&&Math.abs(q.sprite.y-y)<=Math.max(q.sprite.displayHeight/2,33)).sort((a,b)=>Math.hypot(a.sprite.x-x,a.sprite.y-y)-Math.hypot(b.sprite.x-x,b.sprite.y-y))[0];if(hit){this.controller.inspect(hit.id);return;}if(s.room==='bathroom'){this.controller.select(x<850||x>1220?'doorway':y<420?'mirror':'sink');return;}if(x>1380){this.controller.select(y<390?'mirror':'doorway');return;}if(x>1080&&x<1380){this.controller.select('fan');return;}if(x>475&&x<710){this.controller.select('plant');return;}if(x<390){this.controller.select('window');return;}if(x>710&&x<1050&&y<570)this.controller.observe();});
   this.input.keyboard?.on('keydown',(e:KeyboardEvent)=>{const k=e.key.toLowerCase();if(k==='arrowright')this.controller.channel(1);if(k==='arrowleft')this.controller.channel(-1);if(k==='e')this.controller.observe();if(k==='r')this.controller.report(this.time.now);if(k==='b'&&!e.repeat)this.controller.move();if(k==='q')this.controller.escape();if(k==='j')this.controller.journal();});
-  this.controller.bind(this,this.cache.json.get('catalog') as Catalog);element('start').onclick=()=>this.controller.start(this.time.now);
+  this.cinematic.attach(this,this.screen,this.fan);this.controller.bind(this,this.cache.json.get('catalog') as Catalog);element('start').onclick=()=>this.controller.start(this.time.now);
   element('prev').onclick=()=>this.controller.channel(-1);element('next').onclick=()=>this.controller.channel(1);element('observe').onclick=()=>this.controller.observe();element('report').onclick=()=>this.controller.report(this.time.now);element('move').onclick=()=>this.controller.move();element('sound').onclick=()=>this.controller.sound();element('escape').onclick=()=>this.controller.escape();element('restart').onclick=()=>location.reload();element('journal').onclick=()=>this.controller.journal();
  }
  private makeProps(){for(const p of PROPS){const key='prop-'+p.id;const source=this.textures.get(key).getSourceImage() as {width:number;height:number};const sprite=this.depth.track(this.image(key,p.x,p.y,p.width,p.width*source.height/source.width),p.depth).setAngle(p.angle??0).setTint(0x9b9287);sprite.setDepth(p.depth>0?3:1);if(p.id==='envelope')sprite.setDepth(5);this.propImages.push({id:p.id,room:p.room,sprite});(p.room==='living'?this.livingLayers:this.bathLayers).push(sprite);}}
@@ -98,16 +99,18 @@ export class RoomScene extends Phaser.Scene implements ViewPort {
  private animateLiving(t:number,dt:number,target:Target|null,age:number){
   const s=this.controller.session;const flash=t-this.flashStart;const intensity=(this.controller.reducedFlashes?.18:1)*(flash>=0&&flash<500?Math.max(0,1-flash/500)*(flash<65||flash>150&&flash<210?1:.28):0);
   const tint=intensity>.4?0xd0dceb:0x777d87;this.background.setTint(tint);this.table.setTint(tint);this.foreground.setTint(tint);this.spill.setAlpha(intensity*.75);this.bolt.setAlpha(intensity);
-  this.fan.rotation+=target==='fan'?0:dt*.012;this.fan.setAlpha(target==='fan'?.85:.34);this.shadow.setAlpha(.29+Math.sin(t*.0012)*.15);
+  this.fan.rotation+=target==='fan'?0:dt*.012;this.fan.setAlpha(target==='fan'?.85:this.cinematic.enabled?.72:.34);this.shadow.setAlpha(.29+Math.sin(t*.0012)*.15);
   this.windowFace.setAlpha(target==='window'?Math.max(.13,intensity*.9):0);
   this.bathroomDark.setAlpha(target==='doorway'?.78:.40+Math.max(0,Math.sin(t*.006))*.12+(this.controller.reducedFlashes?0:Math.sin(t*.0027)>.98?.34:0));
   this.ghost.setAlpha(target==='doorway'?.42+intensity*.4:0);this.print.setAlpha(target==='mirror'?Math.min(.8,age/4000):0);this.plant.setAlpha(target==='plant'?.82:0);
-  const screenKey='crt'+(s.channel+1);if(this.screen.texture.key!==screenKey)this.screen.setTexture(screenKey);this.screen.setVisible(s.active&&s.outcome==='playing').setAlpha(t<this.glitchUntil?.42:.95);this.scanlines.setVisible(this.screen.visible);this.scanlines.tilePositionY=t*.02;
-  this.staticFx.clear();if(t<this.glitchUntil&&this.screen.visible){for(let i=0;i<12;i++){this.staticFx.fillStyle(0xb5cbd3,Math.random()*.45);this.staticFx.fillRect(742,350+Math.random()*171,219,2+Math.random()*4);}}
+  const screenKey='crt'+(s.channel+1);if(this.screen.texture.key!==screenKey)this.screen.setTexture(screenKey);this.screen.setVisible(s.active&&s.outcome==='playing').setAlpha(t<this.glitchUntil?.42:.95);this.scanlines.setVisible(this.screen.visible&&!this.cinematic.enabled);this.scanlines.tilePositionY=t*.02;
+  this.staticFx.clear();if(!this.cinematic.enabled&&t<this.glitchUntil&&this.screen.visible){for(let i=0;i<12;i++){this.staticFx.fillStyle(0xb5cbd3,Math.random()*.45);this.staticFx.fillRect(742,350+Math.random()*171,219,2+Math.random()*4);}}
   this.animateRain(dt);
  }
  update(t:number,dt:number){const s=this.controller.session;this.controller.tick(t);this.depth.update(dt);this.cameras.main.setZoom(1.05);if(t>=this.nextFlash){this.flashStart=t;this.nextFlash=t+9000+Math.random()*18000;this.time.delayedCall(700+Math.random()*1100,()=>this.thunder());}
   const target=s.anomaly?.target??null,age=this.controller.anomalyAge();if(s.room==='living'&&t>=this.transitionUntil){this.animateLiving(t,dt,target,age);}else if(s.room==='bathroom'&&t>=this.transitionUntil){const bathTint=target==='doorway'?0x494b4b:0x98918a;this.bath.setTint(bathTint);this.bathTub.setTint(bathTint);this.bathSink.setTint(bathTint);this.bathDoor.setTint(bathTint);this.bathCabinet.setTint(bathTint);this.bathGhost.setAlpha(target==='doorway'?.65:0);this.bathPrint.setAlpha(target==='mirror'?Math.min(.9,age/3500):0);}
-  this.vignette.setAlpha(.65+Math.min(.22,s.danger*.07));this.bokeh.setAlpha(s.room==='living'?.32:.15);
+  const flashAge=t-this.flashStart;const flash=(this.controller.reducedFlashes?.18:1)*Math.max(0,1-Math.max(0,flashAge)/500);
+  const camera=this.cameras.main;this.cinematic.update({time:t/1000,room:s.room,target,focus:s.focus,flash,signal:s.active&&s.outcome==='playing'&&s.room==='living',glitch:Math.max(0,Math.min(1,(this.glitchUntil-t)/400)),reduced:this.controller.reducedFlashes,scroll:[camera.scrollX/W,camera.scrollY/H],zoom:camera.zoom},dt);
+  this.vignette.setAlpha((this.cinematic.enabled?.28:.65)+Math.min(.22,s.danger*.07));this.bokeh.setAlpha(this.cinematic.enabled?(s.room==='living'?.10:.06):(s.room==='living'?.32:.15));
  }
 }
